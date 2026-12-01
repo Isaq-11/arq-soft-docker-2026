@@ -87,6 +87,10 @@ app.post("/pedidos", async (req, res) => {
         });
     }
 
+    if (!Number.isInteger(Number(produtoId)) || !Number.isInteger(Number(clienteId))) {
+        return res.status(400).json({ erro: "produtoId e clienteId devem ser numéricos" });
+    }
+
     try {
         const respostaProduto = await axios.get(
             `${PRODUTOS_URL}/produtos/${produtoId}`, { timeout: 3000 }

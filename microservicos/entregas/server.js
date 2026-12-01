@@ -16,7 +16,7 @@ connectDB();
 const STATUS_VALIDOS = ["PREPARANDO", "ENVIADO", "EM_TRANSITO", "ENTREGUE", "CANCELADO"];
 
 const entregaSchema = new mongoose.Schema({
-    pedido_id: { type: String, required: true },
+    pedido_id: { type: String, required: true, unique: true },
     endereco: { type: String, required: true },
     status: { type: String, enum: STATUS_VALIDOS, default: "PREPARANDO" },
     codigo_rastreio: { type: String, required: true, unique: true }
@@ -36,8 +36,14 @@ app.post("/entregas", async (req, res) => {
         return res.status(400).json({ erro: "pedido_id e endereco são obrigatórios" });
     }
 
+    let pedido;
+
     try {
-        await axios.get(`${PEDIDOS_URL}/pedidos/${pedido_id}`, { timeout: 3000 });
+        const resposta = await axios.get(
+            `${PEDIDOS_URL}/pedidos/${encodeURIComponent(pedido_id)}`,
+            { timeout: 3000 }
+        );
+        pedido = resposta.data;
     } catch (erro) {
         if (erro.response?.status === 404) {
             return res.status(400).json({ erro: "Pedido não encontrado" });
@@ -45,15 +51,17 @@ app.post("/entregas", async (req, res) => {
         return res.status(503).json({ erro: "Serviço de Pedidos indisponível" });
     }
 
+    const pedidoId = String(pedido.id);
+
     try {
-        const existente = await Entrega.findOne({ pedido_id });
+        const existente = await Entrega.findOne({ pedido_id: pedidoId });
 
         if (existente) {
             return res.status(409).json({ erro: "Já existe uma entrega para esse pedido" });
         }
 
         const entrega = await Entrega.create({
-            pedido_id,
+            pedido_id: pedidoId,
             endereco,
             status: "PREPARANDO",
             codigo_rastreio: gerarCodigoRastreio()
@@ -61,6 +69,9 @@ app.post("/entregas", async (req, res) => {
 
         res.status(201).json(entrega);
     } catch (erro) {
+        if (erro.code === 11000) {
+            return res.status(409).json({ erro: "Já existe uma entrega para esse pedido" });
+        }
         res.status(500).json({ erro: "Erro ao criar entrega" });
     }
 });
@@ -76,7 +87,9 @@ app.get("/entregas", async (req, res) => {
 
 app.get("/entregas/pedido/:pedido_id", async (req, res) => {
     try {
-        const entrega = await Entrega.findOne({ pedido_id: req.params.pedido_id });
+        const entrega = await Entrega.findOne({
+            pedido_id: String(req.params.pedido_id).toLowerCase()
+        });
 
         if (!entrega) {
             return res.status(404).json({ erro: "Entrega não encontrada para esse pedido" });
