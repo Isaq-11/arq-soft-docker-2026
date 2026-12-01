@@ -1,15 +1,50 @@
-### Listar pedidos
-GET http://localhost:3002/pedidos
-
-### Criar pedido
-POST http://localhost:3002/pedidos
+### 1. Criar produto
+# @name criarProduto
+POST http://localhost:3000/produtos
 Content-Type: application/json
 
 {
-  "produtoId": 3,
-  "clienteId": 1,
+  "nome": "Teclado",
+  "preco": 150
+}
+
+### 2. Criar cliente (email com timestamp, pois email é UNIQUE)
+# @name criarCliente
+POST http://localhost:3000/clientes
+Content-Type: application/json
+
+{
+  "nome": "Julia",
+  "sobrenome": "Matos",
+  "email": "julia{{$timestamp}}@gmail.com"
+}
+
+### 3. Criar pedido
+# @name criarPedido
+POST http://localhost:3000/pedidos
+Content-Type: application/json
+
+{
+  "produtoId": {{criarProduto.response.body.id}},
+  "clienteId": {{criarCliente.response.body.id}},
   "quantidade": 2
 }
 
-### Buscar pedido por ID
-GET http://localhost:3002/pedidos/1
+### 4. Listar pedidos
+GET http://localhost:3000/pedidos
+
+### 5. Buscar pedido por id (o id do Mongo, não um número)
+GET http://localhost:3000/pedidos/{{criarPedido.response.body.id}}
+
+### 6. (teste) Produto inexistente: deve dar 400
+POST http://localhost:3000/pedidos
+Content-Type: application/json
+
+{
+  "produtoId": 999999,
+  "clienteId": {{criarCliente.response.body.id}},
+  "quantidade": 1
+}
+
+### 7. (teste) Pedido inexistente: deve dar 404
+GET http://localhost:3000/pedidos/69135f3c62be9ac0d5f81234
