@@ -1,0 +1,75 @@
+### 0a. Criar produto
+# @name criarProduto
+POST http://localhost:3000/produtos
+Content-Type: application/json
+
+{
+  "nome": "Teclado",
+  "preco": 150
+}
+
+### 0b. Criar cliente (email com timestamp, pois email é UNIQUE)
+# @name criarCliente
+POST http://localhost:3000/clientes
+Content-Type: application/json
+
+{
+  "nome": "Julia",
+  "sobrenome": "Matos",
+  "email": "julia{{$timestamp}}@gmail.com"
+}
+
+### 0c. Criar pedido usando os ids acima
+# @name criarPedido
+POST http://localhost:3000/pedidos
+Content-Type: application/json
+
+{
+  "produtoId": {{criarProduto.response.body.id}},
+  "clienteId": {{criarCliente.response.body.id}},
+  "quantidade": 2
+}
+
+### 1. Cadastrar entrega (pedido existente)
+# @name criarEntrega
+POST http://localhost:3000/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "{{criarPedido.response.body.id}}",
+  "endereco": "Rua das Flores, 100"
+}
+
+### 2. (teste) Pedido inexistente
+POST http://localhost:3000/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "69135f3c62be9ac0d5f81234",
+  "endereco": "Rua das Flores, 100"
+}
+
+### 3. Listar entregas
+GET http://localhost:3000/entregas
+
+### 4. Buscar por _id
+GET http://localhost:3000/entregas/{{criarEntrega.response.body._id}}
+
+### 5. Buscar a entrega do pedido
+GET http://localhost:3000/entregas/pedido/{{criarPedido.response.body.id}}
+
+### 6. Atualizar status
+PUT http://localhost:3000/entregas/{{criarEntrega.response.body._id}}/status
+Content-Type: application/json
+
+{
+  "status": "EM_TRANSITO"
+}
+
+### 7. (teste) Status inválido
+PUT http://localhost:3000/entregas/{{criarEntrega.response.body._id}}/status
+Content-Type: application/json
+
+{
+  "status": "VOANDO"
+}
